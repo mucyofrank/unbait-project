@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unbait — Expose Hidden Website Traps</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --danger: #ef4444; --warn: #f59e0b; --safe: #10b981; --accent: #38bdf8; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid #334155; padding-bottom: 16px; }
+    h1 { margin: 0; font-size: 1.8rem; color: var(--accent); }
+    .tagline { color: var(--muted); font-size: 0.95rem; margin: 4px 0 0; }
+    .card { background: var(--card); border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid #334155; }
+    textarea { width: 100%; height: 150px; background: #0b1120; color: var(--text); border: 1px solid #475569; border-radius: 8px; padding: 12px; font-size: 0.95rem; resize: vertical; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    button { background: var(--accent); color: #0f172a; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #334155; color: var(--text); font-weight: 500; }
+    button:hover { opacity: 0.9; }
+    .score-box { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+    .score-pill { font-size: 1.5rem; font-weight: 800; padding: 10px 18px; border-radius: 10px; }
+    .trap-item { background: #0b1120; border-left: 4px solid var(--danger); padding: 12px 16px; border-radius: 6px; margin-bottom: 10px; }
+    .trap-item.warn { border-left-color: var(--warn); }
+    .trap-title { font-weight: 700; display: block; margin-bottom: 4px; }
+    .trap-match { font-family: monospace; background: #1e293b; padding: 2px 6px; border-radius: 4px; color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Unbait</h1>
+        <p class="tagline">Expose hidden psychological traps, fake countdowns & auto-renewal fine print before you click.</p>
+      </div>
+    </header>
+
+    <div class="card">
+      <label for="pageInput"><strong>Paste checkout page text, pop-up copy, or Terms of Service:</strong></label>
+      <textarea id="pageInput" placeholder="Paste suspicious website text here or click a sample trap below..."></textarea>
+      <div class="btn-row">
+        <button onclick="runScan()">Scan for Traps</button>
+        <button class="secondary" onclick="loadSample('trial')">Sample 1: Sneaky Free Trial</button>
+        <button class="secondary" onclick="loadSample('urgency')">Sample 2: Fake Shopping Urgency</button>
+        <button class="secondary" onclick="loadSample('shame')">Sample 3: Guilt-Trip Pop-Up</button>
+      </div>
+    </div>
+
+    <div id="results" class="card" style="display:none;"></div>
+  </div>
+
+  <script src="detector.js"></script>
+  <script>
+    const SAMPLES = {
+      trial: "Start your FREE 7-day trial today! By clicking Continue, you agree to automatic renewal at $49.99/month billed every 30 days unless canceled by calling our support line 5 business days prior. [x] Add Priority Protection Insurance ($14.99/mo).",
+      urgency: "HURRY! Only 1 item left in stock! 19 other people are viewing this right now. Offer expires in 02:59! Non-refundable processing fee applies at final step.",
+      shame: "Get 20% off your order! [YES, CLAIM MY DISCOUNT] or [No thanks, I hate saving money and prefer paying full price]."
+    };
+
+    function loadSample(key) {
+      document.getElementById("pageInput").value = SAMPLES[key];
+      runScan();
+    }
+
+    function runScan() {
+      const text = document.getElementById("pageInput").value.trim();
+      if (!text) return;
+      const report = analyzeDarkPatterns(text);
+      const box = document.getElementById("results");
+      box.style.display = "block";
+
+      let color = report.score >= 60 ? "var(--danger)" : report.score >= 25 ? "var(--warn)" : "var(--safe)";
+      let html = `
+        <div class="score-box">
+          <div class="score-pill" style="background:${color}; color:#0f172a;">${report.score}/100</div>
+          <div>
+            <strong>Manipulation Risk: ${report.level}</strong>
+            <div style="color:var(--muted); font-size:0.9rem;">Found ${report.findings.length} hidden psychological trap(s).</div>
+          </div>
+        </div>
+      `;
+
+      if (report.findings.length === 0) {
+        html += `<p style="color:var(--safe);">No obvious dark patterns detected in this text.</p>`;
+      } else {
+        report.findings.forEach(f => {
+          html += `
+            <div class="trap-item ${f.severity === 'medium' ? 'warn' : ''}">
+              <span class="trap-title">${f.category} (+${f.points} risk)</span>
+              <div>${f.explanation}</div>
+              <div style="margin-top:6px; font-size:0.85rem;">Trigger: <span class="trap-match">"${f.matched}"</span></div>
+            </div>
+          `;
+        });
+      }
+      box.innerHTML = html;
+    }
+  </script>
+</body>
+</html>

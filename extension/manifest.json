@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Unbait — Dark Pattern Shield",
+  "version": "1.0",
+  "description": "Automatically detects hidden dark patterns and pre-checked add-ons on webpages.",
+  "permissions": ["activeTab"],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["detector.js", "content.js"]
+    }
+  ]
+}
